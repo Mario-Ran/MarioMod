@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <title>MarioMod — Game Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" data-page="home"><span class="brand-mark">M</span><span>Mario<span class="orange">Mod</span><small>GAME LIBRARY</small></span></a>
+    <nav class="desktop-nav">
+      <a href="#library" data-page="home" class="active">Library</a>
+      <a href="#community" data-page="community">Komunitas</a>
+      <a href="#about" data-page="about">Tentang</a>
+    </nav>
+    <div class="top-actions"><button class="icon-btn" id="openSearch" aria-label="Cari">⌕</button><button class="admin-open" id="adminOpen">Admin <span>↗</span></button><button class="menu-btn" id="menuBtn">☰</button></div>
+  </header>
+
+  <main>
+    <section class="hero" id="homePage">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="live-dot"></span> YOUR NEXT GAME STARTS HERE</div>
+        <h1>Discover.<br><span class="gradient-text">Play Different.</span></h1>
+        <p>Temukan koleksi game pilihan, update terbaru, dan rekomendasi dari komunitas MarioMod.</p>
+        <div class="hero-buttons"><a class="primary-btn" href="#library">Jelajahi Library <span>↗</span></a><a class="secondary-btn" href="#community">Gabung Komunitas</a></div>
+        <div class="hero-stats"><div><b id="gameCountHero">06</b><span>GAME LISTED</span></div><i></i><div><b>24/7</b><span>EXPLORE</span></div><i></i><div><b>∞</b><span>GOOD TIMES</span></div></div>
+      </div>
+      <div class="hero-art"><div class="art-glow"></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="hero-chip chip-top">✦ CURATED COLLECTION</div><div class="hero-console"><div class="console-top"><span>MM / PLAYER HUB</span><span class="console-dots">● ● ●</span></div><div class="console-screen"><div class="screen-lines"></div><div class="screen-logo">M<span>MOD</span></div><div class="screen-sub">LEVEL UP YOUR PLAY</div></div><div class="console-bottom"><span>INSERT YOUR NEXT ADVENTURE</span><span>▶</span></div></div><div class="hero-chip chip-bottom">✧ MADE FOR PLAYERS</div></div>
+    </section>
+
+    <section class="library-section" id="library">
+      <div class="section-heading"><div><div class="eyebrow">THE COLLECTION</div><h2>Explore <span class="orange">Library</span></h2><p>Game pilihan yang dikumpulkan dalam satu tempat.</p></div><div class="library-count"><span id="resultCount">6</span> GAMES FOUND</div></div>
+      <div class="search-row"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Cari nama game, genre, atau platform..."><kbd>⌘ K</kbd></label><button class="filter-toggle" id="filterToggle">☷ Filter</button></div>
+      <div class="category-row" id="categoryRow"></div>
+      <div class="game-grid" id="gameGrid"></div>
+      <div class="empty-state hidden" id="emptyState"><div>⌕</div><h3>Game tidak ditemukan</h3><p>Coba kata kunci atau kategori lainnya.</p></div>
+    </section>
+
+    <section class="community-section" id="community">
+      <div class="community-banner"><div><div class="eyebrow">PLAYER TO PLAYER</div><h2>Play together.<br><span class="gradient-text">Grow together.</span></h2><p>Tempat berbagi rekomendasi, ngobrol soal game, dan saling bantu sesama pemain.</p><a class="primary-btn" href="#community-board">Lihat komunitas ↗</a></div><div class="community-symbol">M<span>+</span></div></div>
+      <div class="section-heading board-heading" id="community-board"><div><div class="eyebrow">THE LOUNGE</div><h2>Community <span class="orange">Board</span></h2><p>Bagikan pertanyaan atau rekomendasi game.</p></div></div>
+      <div class="post-composer"><input id="postInput" maxlength="220" placeholder="Tulis sesuatu untuk komunitas..."><button class="primary-btn" id="postBtn">Kirim ↗</button></div>
+      <div class="post-list" id="postList"></div>
+    </section>
+
+    <section class="about-section" id="about"><div class="eyebrow">ABOUT MARIOMOD</div><h2>Satu tempat untuk<br><span class="orange">menemukan game.</span></h2><p>MarioMod adalah katalog komunitas untuk menemukan informasi dan rekomendasi game. Selalu periksa sumber dan keamanan file sebelum memasang apa pun.</p></section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">M</span><span>Mario<span class="orange">Mod</span><small>GAME LIBRARY</small></span></a><span>© <span id="year"></span> MarioMod. Built for gamers.</span><a href="#homePage">Back to top ↑</a></footer>
+
+  <div class="modal-backdrop hidden" id="detailModal"><div class="modal detail-modal"><button class="close-btn" data-close="detailModal">×</button><div id="detailContent"></div></div></div>
+  <div class="modal-backdrop hidden" id="adminModal"><div class="modal admin-modal"><button class="close-btn" data-close="adminModal">×</button><div id="adminLogin"><div class="eyebrow">CONTROL CENTER</div><h2>Admin <span class="orange">Access</span></h2><p class="muted">Masuk untuk mengelola katalog MarioMod.</p><label class="field-label">Password admin<input id="adminPassword" type="password" placeholder="Masukkan password"></label><button class="primary-btn full-btn" id="loginBtn">Masuk ke dashboard ↗</button><p class="tiny-note">Demo lokal: password awal <b>mariomod2026</b>. Ganti di app.js sebelum publikasi.</p></div><div id="adminDashboard" class="hidden"><div class="eyebrow">CONTROL CENTER</div><h2>Manage <span class="orange">Library</span></h2><p class="muted">Tambahkan atau perbarui informasi game.</p><form id="gameForm"><input type="hidden" id="editId"><div class="form-grid"><label class="field-label">Nama game<input id="gameName" required maxlength="55" placeholder="Contoh: Stardew Valley"></label><label class="field-label">Kategori<select id="gameCategory"><option>Game Android</option><option>Game Port</option><option>PC Games</option><option>Emulator</option><option>Utility</option></select></label><label class="field-label">Platform<input id="gamePlatform" required placeholder="Android / PC / PS2"></label><label class="field-label">Versi<input id="gameVersion" placeholder="Contoh: v1.2.0"></label><label class="field-label wide">Deskripsi<textarea id="gameDescription" rows="3" required placeholder="Jelaskan game ini..."></textarea></label><label class="field-label wide">URL gambar (opsional)<input id="gameImage" type="url" placeholder="https://..."></label><label class="field-label wide">Link sumber resmi (opsional)<input id="gameLink" type="url" placeholder="https://..."></label></div><div class="form-actions"><button type="button" class="secondary-btn hidden" id="cancelEdit">Batal edit</button><button class="primary-btn" type="submit" id="saveGame">Simpan game ↗</button></div></form><div class="admin-list-title">DAFTAR GAME</div><div id="adminGameList"></div><button class="logout-btn" id="logoutBtn">Keluar dari admin</button></div></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
