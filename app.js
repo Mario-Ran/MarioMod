@@ -76,8 +76,8 @@ const DEFAULT_GAMES = [
 // GLOBAL VARIABLES
 // ==========================================
 
-const $ = s => document.querySelector(s);
-const $$ = s => [...document.querySelectorAll(s)];
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
 
 let games = [];
 let posts = [];
@@ -107,11 +107,17 @@ function toast(message) {
 
   setTimeout(() => {
     element.classList.remove("show");
-  }, 2300);
+  }, 3000);
 }
 
-function formatDate(date) {
-  return new Date(date).toLocaleDateString("id-ID");
+function formatDate(value) {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleDateString("id-ID");
 }
 
 // ==========================================
@@ -125,9 +131,9 @@ async function loadGames() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error(error);
-    toast("Gagal memuat katalog game.");
-    return;
+    console.error("LOAD GAMES ERROR:", error);
+    toast("Gagal memuat game: " + error.message);
+    return false;
   }
 
   games = (data || []).map(item => ({
@@ -142,10 +148,11 @@ async function loadGames() {
   }));
 
   renderAll();
+  return true;
 }
 
 // ==========================================
-// SEED DEFAULT GAMES
+// INSERT DEFAULT GAMES
 // ==========================================
 
 async function seedDefaultGames() {
@@ -154,7 +161,8 @@ async function seedDefaultGames() {
     .select("*", { count: "exact", head: true });
 
   if (error) {
-    console.error(error);
+    console.error("SEED CHECK ERROR:", error);
+    toast("Gagal memeriksa database: " + error.message);
     return;
   }
 
@@ -174,10 +182,9 @@ async function seedDefaultGames() {
       .insert(defaultData);
 
     if (insertError) {
-      console.error(insertError);
-      toast("Gagal memasukkan game awal.");
-    } else {
-      toast("Katalog awal berhasil dimuat.");
+      console.error("SEED INSERT ERROR:", insertError);
+      toast("Gagal memasukkan game awal: " + insertError.message);
+      return;
     }
   }
 
@@ -195,7 +202,8 @@ async function loadPosts() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error(error);
+    console.error("LOAD POSTS ERROR:", error);
+    toast("Gagal memuat komunitas: " + error.message);
     return;
   }
 
@@ -204,7 +212,7 @@ async function loadPosts() {
 }
 
 // ==========================================
-// RENDER CATEGORIES
+// CATEGORIES
 // ==========================================
 
 function categories() {
@@ -215,14 +223,16 @@ function categories() {
 }
 
 function renderCategories() {
-  $("#categoryRow").innerHTML = categories()
-    .map(category => `
-      <button
-        class="category-pill ${category === activeCategory ? "active" : ""}"
-        data-category="${esc(category)}">
-        ${esc(category)}
-      </button>
-    `).join("");
+  const row = $("#categoryRow");
+  if (!row) return;
+
+  row.innerHTML = categories().map(category => `
+    <button
+      class="category-pill ${category === activeCategory ? "active" : ""}"
+      data-category="${esc(category)}">
+      ${esc(category)}
+    </button>
+  `).join("");
 }
 
 // ==========================================
@@ -232,18 +242,24 @@ function renderCategories() {
 function renderGames() {
   const query = $("#searchInput").value.toLowerCase().trim();
 
-  const list = games.filter(game =>
-    (activeCategory === "Semua" || game.category === activeCategory) &&
-    [
+  const list = games.filter(game => {
+    const categoryMatch =
+      activeCategory === "Semua" ||
+      game.category === activeCategory;
+
+    const searchMatch = [
       game.name,
       game.category,
       game.platform,
       game.description
-    ].join(" ").toLowerCase().includes(query)
-  );
+    ].join(" ").toLowerCase().includes(query);
+
+    return categoryMatch && searchMatch;
+  });
 
   $("#gameGrid").innerHTML = list.map(game => `
     <article class="game-card" data-detail="${esc(game.id)}">
+
       <div class="game-cover">
         ${
           game.image
@@ -252,7 +268,10 @@ function renderGames() {
         }
 
         <div class="cover-shade"></div>
-        <span class="game-tag">${esc(game.category.toUpperCase())}</span>
+
+        <span class="game-tag">
+          ${esc(game.category.toUpperCase())}
+        </span>
       </div>
 
       <div class="game-info">
@@ -260,30 +279,46 @@ function renderGames() {
         <p>${esc(game.description)}</p>
 
         <div class="game-meta">
-          <span>${esc(game.platform)} · ${esc(game.version || "Versi belum diisi")}</span>
+          <span>
+            ${esc(game.platform)} · ${esc(game.version || "Versi belum diisi")}
+          </span>
+
           <span class="view-link">DETAIL ↗</span>
         </div>
       </div>
+
     </article>
   `).join("");
 
   $("#resultCount").textContent = list.length;
-  $("#gameCountHero").textContent = String(games.length).padStart(2, "0");
-  $("#emptyState").classList.toggle("hidden", list.length !== 0);
+
+  $("#gameCountHero").textContent =
+    String(games.length).padStart(2, "0");
+
+  $("#emptyState").classList.toggle(
+    "hidden",
+    list.length !== 0
+  );
 }
 
 // ==========================================
-// RENDER COMMUNITY
+// COMMUNITY POSTS
 // ==========================================
 
 function renderPosts() {
-  $("#postList").innerHTML = posts.map(post => `
+  const list = $("#postList");
+  if (!list) return;
+
+  list.innerHTML = posts.map(post => `
     <article class="post">
+
       <div class="post-head">
         <span>● ${esc(post.username)} / COMMUNITY</span>
         <span>${esc(formatDate(post.created_at))}</span>
       </div>
+
       <p>${esc(post.content)}</p>
+
     </article>
   `).join("");
 }
@@ -294,20 +329,26 @@ function renderPosts() {
 
 function openDetail(id) {
   const game = games.find(item => String(item.id) === String(id));
+
   if (!game) return;
 
   $("#detailContent").innerHTML = `
     <div class="detail-cover">
+
       ${
         game.image
           ? `<img src="${esc(game.image)}" alt="${esc(game.name)}" onerror="this.remove()">`
           : ""
       }
+
       <span>${esc(game.category.toUpperCase())}</span>
+
     </div>
 
     <div class="eyebrow">GAME DETAILS</div>
+
     <h2>${esc(game.name)}</h2>
+
     <p>${esc(game.description)}</p>
 
     <div class="detail-facts">
@@ -318,8 +359,13 @@ function openDetail(id) {
 
     ${
       game.link
-        ? `<a class="primary-btn" href="${esc(game.link)}" target="_blank" rel="noopener noreferrer">Buka sumber ↗</a>`
-        : `<p class="tiny-note">Link sumber belum ditambahkan oleh admin.</p>`
+        ? `<a class="primary-btn"
+             href="${esc(game.link)}"
+             target="_blank"
+             rel="noopener noreferrer">
+             Download ↗
+           </a>`
+        : `<p class="tiny-note">Link download belum ditambahkan admin.</p>`
     }
   `;
 
@@ -333,8 +379,15 @@ function openDetail(id) {
 function openAdmin() {
   $("#adminModal").classList.remove("hidden");
 
-  $("#adminLogin").classList.toggle("hidden", adminLoggedIn);
-  $("#adminDashboard").classList.toggle("hidden", !adminLoggedIn);
+  $("#adminLogin").classList.toggle(
+    "hidden",
+    adminLoggedIn
+  );
+
+  $("#adminDashboard").classList.toggle(
+    "hidden",
+    !adminLoggedIn
+  );
 
   if (adminLoggedIn) {
     renderAdminList();
@@ -344,15 +397,24 @@ function openAdmin() {
 function renderAdminList() {
   $("#adminGameList").innerHTML = games.map(game => `
     <div class="admin-item">
+
       <div>
         <b>${esc(game.name)}</b>
-        <small>${esc(game.category)} · ${esc(game.platform)}</small>
+        <small>
+          ${esc(game.category)} · ${esc(game.platform)}
+        </small>
       </div>
 
       <div>
         <button data-edit="${esc(game.id)}">Edit</button>
-        <button class="delete" data-delete="${esc(game.id)}">Hapus</button>
+
+        <button
+          class="delete"
+          data-delete="${esc(game.id)}">
+          Hapus
+        </button>
       </div>
+
     </div>
   `).join("");
 }
@@ -365,7 +427,7 @@ function resetForm() {
 }
 
 // ==========================================
-// LOGIN ADMIN WITH SUPABASE AUTH
+// ADMIN LOGIN
 // ==========================================
 
 $("#loginBtn").addEventListener("click", async () => {
@@ -378,32 +440,39 @@ $("#loginBtn").addEventListener("click", async () => {
   }
 
   const button = $("#loginBtn");
+
   button.disabled = true;
   button.textContent = "Memproses...";
 
-  const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-  button.disabled = false;
-  button.textContent = "Masuk ke dashboard ↗";
+    if (error) {
+      console.error("LOGIN ERROR:", error);
+      toast("Login gagal: " + error.message);
+      return;
+    }
 
-  if (error) {
+    adminLoggedIn = true;
+    $("#adminPassword").value = "";
+
+    await seedDefaultGames();
+    await loadPosts();
+
+    openAdmin();
+    toast("Berhasil login.");
+
+  } catch (error) {
     console.error(error);
-    toast("Login gagal. Periksa email dan password.");
-    return;
+    toast("Kesalahan login: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Masuk ke dashboard ↗";
   }
-
-  adminLoggedIn = true;
-
-  $("#adminPassword").value = "";
-
-  await seedDefaultGames();
-  await loadPosts();
-
-  openAdmin();
-  toast("Berhasil login.");
 });
 
 // ==========================================
@@ -414,12 +483,15 @@ $("#logoutBtn").addEventListener("click", async () => {
   const { error } = await db.auth.signOut();
 
   if (error) {
-    toast("Gagal keluar.");
+    console.error("LOGOUT ERROR:", error);
+    toast("Gagal logout: " + error.message);
     return;
   }
 
   adminLoggedIn = false;
+
   $("#adminModal").classList.add("hidden");
+
   toast("Berhasil keluar.");
 });
 
@@ -447,30 +519,64 @@ $("#gameForm").addEventListener("submit", async event => {
     download_url: $("#gameLink").value.trim()
   };
 
-  let result;
-
-  if (id) {
-    result = await db
-      .from("games")
-      .update(gameData)
-      .eq("id", id);
-  } else {
-    result = await db
-      .from("games")
-      .insert([gameData]);
-  }
-
-  if (result.error) {
-    console.error(result.error);
-    toast("Gagal menyimpan game.");
+  if (!gameData.title) {
+    toast("Nama game wajib diisi.");
     return;
   }
 
-  await loadGames();
-  resetForm();
-  renderAdminList();
+  const button = $("#saveGame");
 
-  toast(id ? "Game berhasil diperbarui." : "Game berhasil ditambahkan.");
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    let result;
+
+    if (id) {
+      result = await db
+        .from("games")
+        .update(gameData)
+        .eq("id", id);
+    } else {
+      result = await db
+        .from("games")
+        .insert([gameData]);
+    }
+
+    if (result.error) {
+      console.error("SUPABASE SAVE ERROR:", result.error);
+
+      toast("Gagal: " + result.error.message);
+      return;
+    }
+
+    const loaded = await loadGames();
+
+    if (!loaded) {
+      toast("Game tersimpan, tetapi gagal memuat ulang katalog.");
+      return;
+    }
+
+    resetForm();
+    renderAdminList();
+
+    toast(
+      id
+        ? "Game berhasil diperbarui."
+        : "Game berhasil ditambahkan."
+    );
+
+  } catch (error) {
+    console.error("SAVE ERROR:", error);
+
+    toast("Kesalahan: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = id
+      ? "Update game ↗"
+      : "Simpan game ↗";
+  }
 });
 
 // ==========================================
@@ -478,6 +584,7 @@ $("#gameForm").addEventListener("submit", async event => {
 // ==========================================
 
 $("#adminGameList").addEventListener("click", async event => {
+
   const edit = event.target.closest("[data-edit]");
   const del = event.target.closest("[data-delete]");
 
@@ -499,6 +606,7 @@ $("#adminGameList").addEventListener("click", async event => {
 
     $("#saveGame").textContent = "Update game ↗";
     $("#cancelEdit").classList.remove("hidden");
+
     $("#gameName").focus();
   }
 
@@ -519,14 +627,15 @@ $("#adminGameList").addEventListener("click", async event => {
       .eq("id", game.id);
 
     if (error) {
-      console.error(error);
-      toast("Gagal menghapus game.");
+      console.error("DELETE ERROR:", error);
+      toast("Gagal menghapus: " + error.message);
       return;
     }
 
     await loadGames();
     renderAdminList();
-    toast("Game dihapus.");
+
+    toast("Game berhasil dihapus.");
   }
 });
 
@@ -544,17 +653,16 @@ $("#postBtn").addEventListener("click", async () => {
     return;
   }
 
-  const { data: sessionData } = await db.auth.getSession();
+  const { data: sessionData, error: sessionError } =
+    await db.auth.getSession();
 
-  const session = sessionData.session;
-
-  if (!session) {
+  if (sessionError || !sessionData.session) {
     toast("Login terlebih dahulu untuk posting.");
     return;
   }
 
-  const username = session.user.email
-    ? session.user.email.split("@")[0]
+  const username = sessionData.session.user.email
+    ? sessionData.session.user.email.split("@")[0]
     : "Player";
 
   const { error } = await db
@@ -565,23 +673,25 @@ $("#postBtn").addEventListener("click", async () => {
     }]);
 
   if (error) {
-    console.error(error);
-    toast("Gagal mengirim postingan.");
+    console.error("POST ERROR:", error);
+    toast("Gagal posting: " + error.message);
     return;
   }
 
   $("#postInput").value = "";
 
   await loadPosts();
+
   toast("Postingan berhasil ditambahkan.");
 });
 
 // ==========================================
-// CATEGORY / SEARCH EVENTS
+// CATEGORY AND SEARCH
 // ==========================================
 
 $("#categoryRow").addEventListener("click", event => {
   const button = event.target.closest("[data-category]");
+
   if (!button) return;
 
   activeCategory = button.dataset.category;
@@ -594,12 +704,18 @@ $("#searchInput").addEventListener("input", renderGames);
 
 $("#gameGrid").addEventListener("click", event => {
   const card = event.target.closest("[data-detail]");
-  if (card) openDetail(card.dataset.detail);
+
+  if (card) {
+    openDetail(card.dataset.detail);
+  }
 });
 
 $("#openSearch").addEventListener("click", () => {
   $("#searchInput").focus();
-  $("#library").scrollIntoView({ behavior: "smooth" });
+
+  $("#library").scrollIntoView({
+    behavior: "smooth"
+  });
 });
 
 $("#filterToggle").addEventListener("click", () => {
@@ -607,7 +723,7 @@ $("#filterToggle").addEventListener("click", () => {
 });
 
 // ==========================================
-// MODALS / NAVIGATION
+// MODAL CONTROLS
 // ==========================================
 
 $("#adminOpen").addEventListener("click", openAdmin);
@@ -626,6 +742,10 @@ $$(".modal-backdrop").forEach(modal => {
   });
 });
 
+// ==========================================
+// NAVIGATION
+// ==========================================
+
 $("#menuBtn").addEventListener("click", () => {
   $(".desktop-nav").classList.toggle("open");
 });
@@ -637,10 +757,17 @@ $$(".desktop-nav a").forEach(link => {
 });
 
 document.addEventListener("keydown", event => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+  if (
+    (event.ctrlKey || event.metaKey) &&
+    event.key.toLowerCase() === "k"
+  ) {
     event.preventDefault();
+
     $("#searchInput").focus();
-    $("#library").scrollIntoView({ behavior: "smooth" });
+
+    $("#library").scrollIntoView({
+      behavior: "smooth"
+    });
   }
 
   if (event.key === "Escape") {
@@ -661,32 +788,42 @@ function renderAll() {
 }
 
 // ==========================================
-// INITIALIZE WEBSITE
+// INITIALIZE
 // ==========================================
 
 async function initialize() {
   $("#year").textContent = new Date().getFullYear();
 
-  const { data } = await db.auth.getSession();
+  try {
+    const { data, error } = await db.auth.getSession();
 
-  adminLoggedIn = !!data.session;
-
-  if (adminLoggedIn) {
-    await seedDefaultGames();
-  } else {
-    await loadGames();
-  }
-
-  await loadPosts();
-  renderAll();
-
-  db.auth.onAuthStateChange((event, session) => {
-    adminLoggedIn = !!session;
-
-    if (event === "SIGNED_OUT") {
-      $("#adminModal").classList.add("hidden");
+    if (error) {
+      throw error;
     }
-  });
+
+    adminLoggedIn = !!data.session;
+
+    await loadGames();
+    await loadPosts();
+
+    if (adminLoggedIn) {
+      await seedDefaultGames();
+    }
+
+    renderAll();
+
+    db.auth.onAuthStateChange((event, session) => {
+      adminLoggedIn = !!session;
+
+      if (event === "SIGNED_OUT") {
+        $("#adminModal").classList.add("hidden");
+      }
+    });
+
+  } catch (error) {
+    console.error("INITIALIZATION ERROR:", error);
+    toast("Koneksi gagal: " + error.message);
+  }
 }
 
 initialize();
